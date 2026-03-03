@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="SenseCore\assets\logo\sensecore-logo-white.svg" alt="SenseCore Logo" width="280">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/sensecore-logo-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo/sensecore-logo.svg">
+    <img alt="SenseCore Logo" src="assets/logo/sensecore-logo.svg" width="280">
+  </picture>
 </p>
 
 <h1 align="center">SenseCore</h1>
