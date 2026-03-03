@@ -128,19 +128,16 @@ SenseCore/
 
 ## Bill of Materials (Summary)
 
-| Component              | Part Number         | Unit Cost (qty 500) |
-| ---------------------- | ------------------- | ------------------- |
-| ESP32-S3-WROOM-1 N16R8 | ESP32-S3-WROOM-1-N16R8 | $3.20           |
-| ICM-42688-P            | TDK ICM-42688-P     | $1.85               |
-| USB-C Connector        | Various              | $0.30               |
-| WS2812B                | Worldsemi WS2812B   | $0.08               |
-| Qwiic Connector        | JST SH 4-pin        | $0.15               |
-| LiPo Charger IC        | MCP73831             | $0.45               |
-| Voltage Regulator      | AP2112K-3.3          | $0.25               |
-| Passives, PCB, misc    | —                    | $1.52               |
-| **Total**              |                      | **~$7.80**          |
-
-> **Estimated retail price: $24.99** — making SenseCore one of the most accessible motion-AI dev kits on the market.
+| Component              | Part Number              |
+| ---------------------- | ------------------------ |
+| ESP32-S3-WROOM-1 N16R8 | ESP32-S3-WROOM-1-N16R8  |
+| ICM-42688-P            | TDK ICM-42688-P          |
+| USB-C Connector        | Various                  |
+| WS2812B                | Worldsemi WS2812B        |
+| Qwiic Connector        | JST SH 4-pin             |
+| LiPo Charger IC        | MCP73831                 |
+| Voltage Regulator      | AP2112K-3.3              |
+| Passives, PCB, misc    | —                        |
 
 Full BOM with supplier links: [docs/bom.md](docs/bom.md)
 
