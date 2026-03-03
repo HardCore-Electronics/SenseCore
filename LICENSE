@@ -1,0 +1,75 @@
+SenseCore — Combined License Statement
+=======================================
+
+This project comprises hardware designs, firmware/software, and documentation,
+each governed by a separate license as described below.
+
+
+1. HARDWARE (schematics, PCB layouts, Gerber files, mechanical drawings)
+   Directory: hardware/
+   License:   CERN Open Hardware Licence v2 — Strongly Reciprocal (CERN-OHL-S-2.0)
+   Full text: https://ohwr.org/cern_ohl_s_v2.txt
+              Also available in hardware/LICENSE
+
+   You may redistribute and modify the hardware design documentation under the
+   terms of the CERN-OHL-S v2.0. Any modifications and derivative works must
+   be released under the same licence. See the full licence text for details.
+
+
+2. FIRMWARE / SOFTWARE (source code, build scripts, configuration files)
+   Directory: firmware/
+   License:   MIT License
+
+   Full text follows:
+
+   ---------------------------------------------------------------------------
+   MIT License
+
+   Copyright (c) 2025-2026 HardCore Electronics
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+   ---------------------------------------------------------------------------
+
+
+3. DOCUMENTATION (guides, images, diagrams, written content)
+   Directory: docs/
+   License:   Creative Commons Attribution-ShareAlike 4.0 International
+              (CC-BY-SA-4.0)
+   Full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+              Also available in docs/LICENSE
+
+   You are free to share and adapt the documentation for any purpose, even
+   commercially, as long as you give appropriate credit and distribute
+   derivative works under the same licence.
+
+
+4. MODELS (pre-trained TFLite models, training scripts)
+   Directory: models/
+   License:   MIT License (same terms as Section 2 above)
+
+
+General Notes
+-------------
+- If a file does not clearly fall under one of the directories above, it is
+  licensed under the MIT License.
+- Third-party components retain their original licences. See individual source
+  files or subdirectories for details.
+- "HardCore Electronics" refers to the project maintainers and contributors.
+
+For questions about licensing, open an issue in the project repository.

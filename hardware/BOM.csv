@@ -1,0 +1,31 @@
+Reference,Value,Package,Manufacturer,MPN,Description,Quantity,Unit_Cost_USD,LCSC_Part_Number
+U1,ESP32-S3-WROOM-1-N16R8,ESP32-S3-WROOM-1,Espressif Systems,ESP32-S3-WROOM-1-N16R8,"WiFi+BLE5 SoC module, 16MB Flash, 8MB PSRAM, dual-core LX7 @240MHz",1,3.50,C2913202
+U2,ICM-42688-P,LGA-14 3x2.5mm,TDK InvenSense,ICM-42688-P,"6-axis IMU, 3-axis gyro + 3-axis accel, SPI/I2C, low noise",1,1.50,C2839812
+U3,MCP73831T-2ACI/OT,SOT-23-5,Microchip Technology,MCP73831T-2ACI/OT,"Single-cell LiPo charge controller, 4.2V, programmable charge current",1,0.30,C424093
+U4,AP2112K-3.3TRG1,SOT-23-5,Diodes Incorporated,AP2112K-3.3TRG1,"3.3V LDO voltage regulator, 600mA, low quiescent current",1,0.10,C51118
+U5,USBLC6-2SC6,SOT-23-6,STMicroelectronics,USBLC6-2SC6,"USB ESD protection diode array, low capacitance",1,0.15,C7519
+J1,USB-C Receptacle,USB-C Mid-Mount SMD,Generic,USB-C-16P-Mid-Mount,"USB Type-C 2.0 receptacle, 16-pin, mid-mount, SMD",1,0.15,C168688
+J2,JST PH 2-Pin,JST-PH-2P-S,JST,B2B-PH-K-S(LF)(SN),"JST PH 2.0mm pitch 2-pin header, right-angle, LiPo battery connector",1,0.10,C131337
+J3,JST SH 4-Pin,JST-SH-4P-S,JST,BM04B-SRSS-TB(LF)(SN),"JST SH 1.0mm pitch 4-pin header, Qwiic/STEMMA QT I2C connector",1,0.25,C160404
+D1,WS2812B-2020,LED-2020,Worldsemi,WS2812B-2020,"Addressable RGB LED, integrated controller, 3.5V~5.3V",1,0.05,C965555
+D2,Green LED,0402,Generic,LED-0402-Green,"Green power indicator LED, 0402 package, 2.0V~3.2V",1,0.02,C965799
+SW1,Tactile Switch,3x4x2mm SMD,Generic,TS-1089S-02526,"Tactile push switch, 3x4mm, SMD, user button (GPIO0 active-low)",1,0.03,C455280
+SW2,Tactile Switch,3x4x2mm SMD,Generic,TS-1089S-02526,"Tactile push switch, 3x4mm, SMD, boot mode select (GPIO0/BOOT)",1,0.03,C455280
+SW3,Tactile Switch,3x4x2mm SMD,Generic,TS-1089S-02526,"Tactile push switch, 3x4mm, SMD, reset (EN/CHIP_PU active-low)",1,0.03,C455280
+R1,5.1k,0402,Generic,RC0402FR-075K1L,"5.1kohm resistor 0402 1%, USB CC1 pull-down for UFP identification",1,0.01,C25905
+R2,5.1k,0402,Generic,RC0402FR-075K1L,"5.1kohm resistor 0402 1%, USB CC2 pull-down for UFP identification",1,0.01,C25905
+R3,4.7k,0402,Generic,RC0402FR-074K7L,"4.7kohm resistor 0402 1%, I2C SDA pull-up to 3.3V",1,0.01,C25900
+R4,4.7k,0402,Generic,RC0402FR-074K7L,"4.7kohm resistor 0402 1%, I2C SCL pull-up to 3.3V",1,0.01,C25900
+R5,2k,0402,Generic,RC0402FR-072KL,"2.0kohm resistor 0402 1%, MCP73831 PROG pin, sets Icharge=500mA",1,0.01,C25879
+R6,100k,0402,Generic,RC0402FR-07100KL,"100kohm resistor 0402 1%, user button pull-up to 3.3V",1,0.01,C25741
+C1,100nF,0402,Generic,CL05B104KO5NNNC,"100nF MLCC 0402 16V X7R, bypass capacitor for U1 (ESP32-S3)",1,0.01,C1525
+C2,100nF,0402,Generic,CL05B104KO5NNNC,"100nF MLCC 0402 16V X7R, bypass capacitor for U2 (ICM-42688-P)",1,0.01,C1525
+C3,100nF,0402,Generic,CL05B104KO5NNNC,"100nF MLCC 0402 16V X7R, bypass capacitor for U3 (MCP73831)",1,0.01,C1525
+C4,100nF,0402,Generic,CL05B104KO5NNNC,"100nF MLCC 0402 16V X7R, bypass capacitor for U4 (AP2112K)",1,0.01,C1525
+C5,10uF,0805,Generic,CL21A106KAYNNNE,"10uF MLCC 0805 25V X5R, bulk decoupling for VBUS/charge input",1,0.02,C15850
+C6,10uF,0805,Generic,CL21A106KAYNNNE,"10uF MLCC 0805 25V X5R, bulk decoupling for VBAT/LDO input",1,0.02,C15850
+C7,4.7uF,0402,Generic,CL05A475MP5NRNC,"4.7uF MLCC 0402 6.3V X5R, USB VBUS input filtering",1,0.01,C23733
+C8,1uF,0402,Generic,CL05A105KA5NQNC,"1uF MLCC 0402 25V X5R, LDO 3.3V output stabilization",1,0.01,C52923
+L1,Ferrite Bead,0402,Generic,GZ1005D601TF,"Ferrite bead 0402, 600ohm@100MHz, USB VBUS EMI filter",1,0.02,C76710
+H1,"Pin Header 1x16",2.54mm Through-Hole,Generic,PH-1x16-2.54,"1x16 pin header, 2.54mm pitch, through-hole, male, breakout row A",1,0.10,C124413
+H2,"Pin Header 1x16",2.54mm Through-Hole,Generic,PH-1x16-2.54,"1x16 pin header, 2.54mm pitch, through-hole, male, breakout row B",1,0.10,C124413

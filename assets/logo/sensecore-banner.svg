@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 160" width="800" height="160">
+  <!-- SenseCore banner: running figure + wordmark + tagline (GitHub README) -->
+
+  <!-- Centered running figure mark (scaled 1.3x) -->
+  <g transform="translate(365,2) scale(1.3)">
+    <!-- Speed lines -->
+    <g stroke="#000" stroke-linecap="round" fill="none">
+      <line x1="0" y1="8" x2="34" y2="8" stroke-width="1.4"/>
+      <line x1="0" y1="13" x2="30" y2="13" stroke-width="1.4"/>
+      <line x1="0" y1="18" x2="26" y2="18" stroke-width="1.4"/>
+      <line x1="2" y1="23" x2="22" y2="23" stroke-width="1.4"/>
+      <line x1="4" y1="28" x2="18" y2="28" stroke-width="1.4"/>
+    </g>
+    <!-- Running figure -->
+    <circle cx="50" cy="14" r="3.5" fill="#000"/>
+    <g stroke="#000" stroke-linecap="round">
+      <line x1="48" y1="18" x2="30" y2="34" stroke-width="6"/>
+      <line x1="44" y1="20" x2="54" y2="14" stroke-width="3"/>
+      <line x1="38" y1="24" x2="24" y2="32" stroke-width="3"/>
+      <line x1="32" y1="32" x2="44" y2="42" stroke-width="4.5"/>
+      <line x1="44" y1="42" x2="52" y2="56" stroke-width="3.5"/>
+      <line x1="30" y1="34" x2="18" y2="46" stroke-width="4.5"/>
+      <line x1="18" y1="46" x2="8" y2="56" stroke-width="3.5"/>
+    </g>
+  </g>
+
+  <!-- Wordmark centered below mark -->
+  <text x="400" y="118" text-anchor="middle"
+        font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+        font-size="38" fill="#000" letter-spacing="1">
+    <tspan font-weight="400">Sense</tspan><tspan font-weight="700">Core</tspan>
+  </text>
+
+  <!-- Tagline -->
+  <text x="400" y="146" text-anchor="middle"
+        font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif"
+        font-size="14" fill="#555" letter-spacing="2">
+    ESP32-S3 Motion AI Edge Dev Kit
+  </text>
+</svg>

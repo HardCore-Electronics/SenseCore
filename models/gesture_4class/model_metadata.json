@@ -1,0 +1,35 @@
+{
+  "name": "gesture_4class",
+  "version": "1.0.0",
+  "description": "4-class gesture recognition model for SenseCore",
+  "classes": ["wave", "circle", "punch", "idle"],
+  "input": {
+    "sensor": "ICM-42688-P",
+    "axes": ["accX", "accY", "accZ", "gyrX", "gyrY", "gyrZ"],
+    "sampling_rate_hz": 200,
+    "window_size_ms": 1000,
+    "window_shift_ms": 200
+  },
+  "processing": {
+    "type": "spectral_analysis",
+    "fft_length": 128,
+    "spectral_power": true
+  },
+  "model": {
+    "type": "neural_network",
+    "architecture": "dense",
+    "layers": [20, 20, 10, 4],
+    "activation": "relu",
+    "output_activation": "softmax",
+    "quantization": "int8"
+  },
+  "performance": {
+    "accuracy": 0.95,
+    "model_size_bytes": 20480,
+    "inference_time_ms": 5,
+    "peak_ram_bytes": 8192
+  },
+  "edge_impulse_project": "https://studio.edgeimpulse.com/public/XXXXX",
+  "created": "2026-03-01",
+  "license": "MIT"
+}

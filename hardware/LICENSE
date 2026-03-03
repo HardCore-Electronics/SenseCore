@@ -1,0 +1,63 @@
+CERN Open Hardware Licence Version 2 — Strongly Reciprocal (CERN-OHL-S-2.0)
+=============================================================================
+
+Copyright (c) 2025-2026 HardCore Electronics
+
+This source describes Open Hardware and is licensed under the
+CERN-OHL-S v2.0 (the "Licence").
+
+You may redistribute and modify this source and make products using it
+under the terms of the Licence. The complete text of the Licence is
+available at:
+
+    https://ohwr.org/cern_ohl_s_v2.txt
+
+or from the CERN Open Hardware Repository:
+
+    https://ohwr.org/project/cernohl/wikis/Documents/CERN-OHL-version-2
+
+
+Summary of Key Terms
+--------------------
+
+1. You may use, copy, modify, and distribute this hardware design
+   documentation (the "Source") and any products made from it, provided
+   that you comply with the conditions of the Licence.
+
+2. If you modify the Source or create derivative works, you MUST:
+   a. Make the modified Source available under CERN-OHL-S v2.0.
+   b. Include a notice that you have modified the Source, along with the
+      date of modification.
+   c. Include this Licence notice and the copyright notice in all copies
+      and derivative works.
+
+3. If you manufacture products based on this Source, you MUST:
+   a. Provide (or offer to provide) the Source to recipients of the
+      product, either by inclusion with the product or by providing a
+      written offer valid for at least three years.
+   b. Ensure that the Source corresponds to the version used to
+      manufacture the product.
+
+4. You may NOT apply legal terms or technological measures that restrict
+   others from exercising rights granted under this Licence.
+
+5. This Source is provided "AS IS" without warranty of any kind, express
+   or implied.
+
+
+Applicability
+-------------
+This licence applies to all files in the hardware/ directory of the
+SenseCore project, including but not limited to:
+
+- KiCad schematic files (.kicad_sch)
+- KiCad PCB layout files (.kicad_pcb)
+- KiCad project files (.kicad_pro)
+- Symbol and footprint libraries
+- Gerber and drill files
+- Assembly drawings and pick-and-place files
+- Mechanical CAD files and enclosure designs
+- Bill of Materials (hardware BOM)
+
+For the full legal text of the CERN-OHL-S v2.0, please refer to:
+https://ohwr.org/cern_ohl_s_v2.txt
