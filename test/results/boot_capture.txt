@@ -1,0 +1,118 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xa (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1710
+load:0x403c8700,len:0xec0
+load:0x403cb700,len:0x31d4
+entry 0x403c8944
+I (25) boot: ESP-IDF 5.5.0 2nd stage bootloader
+I (25) boot: compile time May 31 2026 17:35:01
+I (25) boot: Multicore bootloader
+I (25) boot: chip revision: v0.2
+I (28) boot: efuse block revision: v1.3
+I (31) qio_mode: Enabling default flash chip QIO
+I (36) boot.esp32s3: Boot SPI Speed : 80MHz
+I (40) boot.esp32s3: SPI Mode       : QIO
+I (43) boot.esp32s3: SPI Flash Size : 16MB
+I (47) boot: Enabling RNG early entropy source...
+I (52) boot: Partition Table:
+I (54) boot: ## Label            Usage          Type ST Offset   Length
+I (61) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (67) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (74) boot:  2 factory          factory app      00 00 00010000 00300000
+I (80) boot:  3 storage          Unknown data     01 82 00310000 00cf0000
+I (87) boot: End of partition table
+I (90) esp_image: segment 0: paddr=00010020 vaddr=3c0e0020 size=2bdbch (179644) map
+I (124) esp_image: segment 1: paddr=0003bde4 vaddr=3fca3c00 size=04234h ( 16948) load
+I (127) esp_image: segment 2: paddr=00040020 vaddr=42000020 size=d2804h (862212) map
+I (256) esp_image: segment 3: paddr=0011282c vaddr=3fca7e34 size=016e0h (  5856) load
+I (257) esp_image: segment 4: paddr=00113f14 vaddr=40374000 size=1fbb8h (129976) load
+I (284) esp_image: segment 5: paddr=00133ad4 vaddr=600fe000 size=00020h (    32) load
+I (297) boot: Loaded app from partition at offset 0x10000
+I (297) boot: Disabling RNG early entropy source...
+I (307) octal_psram: vendor id    : 0x0d (AP)
+I (307) octal_psram: dev id       : 0x02 (generation 3)
+I (307) octal_psram: density      : 0x03 (64 Mbit)
+I (309) octal_psram: good-die     : 0x01 (Pass)
+I (313) octal_psram: Latency      : 0x01 (Fixed)
+I (318) octal_psram: VCC          : 0x01 (3V)
+I (322) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (327) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (332) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (336) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (341) octal_psram: DriveStrength: 0x00 (1/1)
+I (346) MSPI Timing: PSRAM timing tuning index: 5
+I (350) esp_psram: Found 8MB PSRAM device
+I (354) esp_psram: Speed: 80MHz
+I (357) cpu_start: Multicore app
+I (773) esp_psram: SPI SRAM memory test OK
+I (781) cpu_start: Pro cpu start user code
+I (781) cpu_start: cpu freq: 240000000 Hz
+I (781) app_init: Application information:
+I (781) app_init: Project name:     sensecore
+I (785) app_init: App version:      8c58871-dirty
+I (790) app_init: Compile time:     May 31 2026 17:33:37
+I (795) app_init: ELF file SHA256:  151cd248e...
+I (799) app_init: ESP-IDF:          5.5.0
+I (803) efuse_init: Min chip rev:     v0.0
+I (807) efuse_init: Max chip rev:     v0.99 
+I (811) efuse_init: Chip rev:         v0.2
+I (815) heap_init: Initializing. RAM available for dynamic allocation:
+I (821) heap_init: At 3FCAF518 len 0003A1F8 (232 KiB): RAM
+I (826) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (831) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (836) heap_init: At 600FE020 len 00001FC8 (7 KiB): RTCRAM
+I (842) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (849) spi_flash: detected chip: generic
+I (852) spi_flash: flash io: qio
+W (855) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`
+I (865) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (871) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (878) coexist: coex firmware version: 831ec70
+I (892) coexist: coexist rom version e7ae62f
+I (892) main_task: Started on CPU0
+I (893) esp_psram: Reserving pool of 64K of internal memory for DMA/internal allocations
+I (896) main_task: Calling app_main()
+
+============================================
+  SenseCore Multi-Sensor AI Dev Kit
+  ESP32-S3-WROOM-1 (N16R8)
+  Firmware v1.0.0
+============================================
+  CPU: ESP32-S3 @ 240MHz (dual-core)
+  Flash: 16MB QIO
+  PSRAM: 8MB OPI
+  IMU: ICM-42688-P (SPI)
+  Mic: MSM261DGT003 (PDM, GPIO38/39)
+  Env: BME280 (I2C, 0x76)
+  Light: VEML7700 (I2C, 0x10)
+  LED: WS2812B (GPIO48)
+  Button: GPIO5
+  I2C (Qwiic): SDA=GPIO3, SCL=GPIO4
+============================================
+I (943) SENSECORE: Free heap: 8596064 bytes
+I (947) SENSECORE: Free PSRAM: 8386156 bytes
+I (951) SENSECORE: IDF version: 5.5.0
+
+I (955) SENSECORE: === Phase 1: Core System Init ===
+I (964) SENSECORE: NVS initialized
+I (964) SENSECORE: === Phase 2: Hardware Init ===
+I (967) SENSECORE: User button initialized on GPIO5
+I (972) WS2812: WS2812B initialized on GPIO48
+I (976) ICM42688: SPI bus initialized at 10000000 Hz
+I (990) ICM42688: ICM-42688-P detected (WHO_AM_I=0x47)
+I (991) ICM42688: Configuration applied: accel_range=0, gyro_range=0, odr=7
+I (992) ICM42688: Initialization complete
+I (996) SENSECORE: IMU initialized: +/-16g, +/-2000dps, 200Hz
+E (1001) i2c: i2c_master_cmd_begin(1552): i2c driver not installed
+I (1018) BME280: BME280 initialized (chip ID 0x60, addr 0x76)
+I (1018) SENSECORE: BME280 initialized (temp/humid/pressure)
+E (1018) i2c: i2c driver install error
+W (1021) SENSECORE: VEML7700 init failed (non-fatal): ESP_FAIL
+I (1027) PDM_MIC: PDM mic initialized (CLK=GPIO38, DATA=GPIO39, 16000Hz mono-left)
+I (1034) SENSECORE: PDM mic initialized (16kHz)
+I (1038) SENSECORE: === Phase 3: Network Services ===
+I (1044) CONFIG: Config loaded: WiFi=(unconfigured), MQTT=(disabled), ODR=200Hz, anomaly_th=0.50
+W (1052) SPIFFS: mount failed, -10025. formatting...
