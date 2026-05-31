@@ -2,9 +2,10 @@
  * @file main.c
  * @brief SenseCore firmware main entry point
  *
- * SenseCore is an ESP32-S3 based gesture recognition development board
- * featuring a 6-axis IMU (ICM-42688-P), WS2812B RGB LED, and BLE HID
- * keyboard functionality.
+ * SenseCore is an ESP32-S3 based multi-sensor AI development board
+ * featuring a 6-axis IMU (ICM-42688-P), PDM microphone (MSM261DGT003),
+ * environmental sensor (BME280), ambient light sensor (VEML7700),
+ * WS2812B RGB LED, and BLE HID keyboard functionality.
  *
  * Boot behavior:
  *   - Default: Demo mode (gesture recognition with LED feedback)
@@ -13,12 +14,15 @@
  *
  * Operating modes:
  *   DEMO    - Real-time gesture inference with LED and BLE output
- *   COLLECT - Data collection for Edge Impulse model training
- *   STREAM  - Raw IMU data streaming for debugging/visualization
+ *   COLLECT - Multi-sensor data collection for Edge Impulse model training
+ *   STREAM  - Raw sensor data streaming for debugging/visualization
  *
  * Hardware:
  *   - ESP32-S3-WROOM-1 (N16R8: 16MB Flash, 8MB PSRAM)
  *   - ICM-42688-P IMU on SPI (MOSI=11, MISO=10, SCK=9, CS=6)
+ *   - MSM261DGT003 PDM mic on I2S (CLK=GPIO38, DATA=GPIO39)
+ *   - BME280 env sensor on I2C (addr 0x76, SDA=GPIO3, SCL=GPIO4)
+ *   - VEML7700 light sensor on I2C (addr 0x10, SDA=GPIO3, SCL=GPIO4)
  *   - WS2812B RGB LED on GPIO48
  *   - User button on GPIO5 (active low)
  *   - Qwiic I2C on SDA=GPIO3, SCL=GPIO4
@@ -37,12 +41,23 @@
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "driver/gpio.h"
+#include "driver/i2c.h"
 #include "esp_timer.h"
 
 #include "drivers/icm42688.h"
 #include "drivers/ws2812.h"
+#include "drivers/bme280.h"
+#include "drivers/veml7700.h"
+#include "drivers/pdm_mic.h"
 #include "app/app_modes.h"
+#include "app/config_manager.h"
+#include "app/mode_manager.h"
 #include "ble/ble_gesture.h"
+#include "net/spiffs_init.h"
+#include "net/wifi_prov.h"
+#include "net/mdns_service.h"
+#include "net/web_server.h"
+#include "net/ws_publisher.h"
 
 static const char *TAG = "SENSECORE";
 
@@ -52,6 +67,8 @@ static const char *TAG = "SENSECORE";
 #define USER_BUTTON_GPIO    GPIO_NUM_5
 #define QWIIC_SDA_GPIO      GPIO_NUM_3
 #define QWIIC_SCL_GPIO      GPIO_NUM_4
+#define PDM_CLK_GPIO        GPIO_NUM_38
+#define PDM_DATA_GPIO       GPIO_NUM_39
 #define UART_TX_GPIO        GPIO_NUM_43
 #define UART_RX_GPIO        GPIO_NUM_44
 
@@ -98,29 +115,54 @@ static esp_err_t init_nvs(void)
 }
 
 /* ---------------------------------------------------------------------------
- * WiFi initialization (station mode, not connected)
+ * Network services initialization (WiFi, SPIFFS, mDNS)
  * --------------------------------------------------------------------------- */
 
 /**
- * @brief Initialize WiFi subsystem in station mode
+ * @brief Initialize network services for web dashboard
  *
- * Sets up the WiFi driver but does not connect to any network.
- * This prepares the subsystem for future OTA or cloud features.
+ * Loads config from NVS, mounts SPIFFS, starts WiFi (AP or STA),
+ * and registers mDNS hostname.
  */
-static esp_err_t init_wifi(void)
+static esp_err_t init_network_services(void)
 {
+    esp_err_t ret;
+
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
-    esp_netif_create_default_wifi_sta();
+    /* Load configuration from NVS */
+    ret = config_manager_init();
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "Config manager init failed (non-fatal): %s",
+                 esp_err_to_name(ret));
+    }
 
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
-    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+    /* Mount SPIFFS for web dashboard assets */
+    ret = spiffs_init();
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "SPIFFS init failed (non-fatal): %s",
+                 esp_err_to_name(ret));
+    }
 
-    /* Set WiFi to station mode but do not start */
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    /* WiFi provisioning: AP on first boot, STA after config */
+    ret = wifi_prov_init();
+    if (ret == ESP_OK) {
+        char ip[16];
+        wifi_prov_get_ip(ip, sizeof(ip));
+        ESP_LOGI(TAG, "WiFi ready, IP: %s", ip);
+    } else {
+        ESP_LOGW(TAG, "WiFi provisioning: %s (AP mode may be active)",
+                 esp_err_to_name(ret));
+    }
 
-    ESP_LOGI(TAG, "WiFi initialized (station mode, not connected)");
+    /* mDNS: http://sensecore.local */
+    ret = mdns_service_init();
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "mDNS init failed (non-fatal): %s",
+                 esp_err_to_name(ret));
+    }
+
     return ESP_OK;
 }
 
@@ -238,11 +280,43 @@ static app_mode_t select_boot_mode(void)
     case APP_MODE_STREAM:
         ws2812_flash(0x00, 0x00, 0xFF, 150, 150, 3);  /* Blue flash x3 */
         break;
+    default:
+        break;  /* APP_MODE_IDLE / unreachable here; satisfies -Werror=switch */
     }
 
     vTaskDelay(pdMS_TO_TICKS(1000));
 
     return mode;
+}
+
+/* ---------------------------------------------------------------------------
+ * Periodic environmental data push (every 5 seconds to WebSocket clients)
+ * --------------------------------------------------------------------------- */
+
+static void env_timer_callback(void *arg)
+{
+    bme280_data_t env;
+    float lux = 0;
+
+    esp_err_t env_ret = bme280_read(&env);
+    esp_err_t lux_ret = veml7700_read_lux(&lux);
+
+    if (env_ret == ESP_OK || lux_ret == ESP_OK) {
+        ws_publisher_push_env(env_ret == ESP_OK ? &env : NULL, lux);
+    }
+}
+
+static esp_err_t start_env_timer(void)
+{
+    const esp_timer_create_args_t args = {
+        .callback = env_timer_callback,
+        .name = "env_push",
+    };
+    esp_timer_handle_t handle;
+    esp_err_t ret = esp_timer_create(&args, &handle);
+    if (ret != ESP_OK) return ret;
+
+    return esp_timer_start_periodic(handle, 5000000); /* 5 seconds */
 }
 
 /* ---------------------------------------------------------------------------
@@ -256,7 +330,7 @@ static void print_system_info(void)
 {
     printf("\n");
     printf("============================================\n");
-    printf("  SenseCore Gesture Recognition Board\n");
+    printf("  SenseCore Multi-Sensor AI Dev Kit\n");
     printf("  ESP32-S3-WROOM-1 (N16R8)\n");
     printf("  Firmware v1.0.0\n");
     printf("============================================\n");
@@ -264,6 +338,9 @@ static void print_system_info(void)
     printf("  Flash: 16MB QIO\n");
     printf("  PSRAM: 8MB OPI\n");
     printf("  IMU: ICM-42688-P (SPI)\n");
+    printf("  Mic: MSM261DGT003 (PDM, GPIO38/39)\n");
+    printf("  Env: BME280 (I2C, 0x76)\n");
+    printf("  Light: VEML7700 (I2C, 0x10)\n");
     printf("  LED: WS2812B (GPIO48)\n");
     printf("  Button: GPIO5\n");
     printf("  I2C (Qwiic): SDA=GPIO3, SCL=GPIO4\n");
@@ -276,6 +353,34 @@ static void print_system_info(void)
     ESP_LOGI(TAG, "IDF version: %s", esp_get_idf_version());
 
     printf("\n");
+}
+
+/* ---------------------------------------------------------------------------
+ * I2C bus scan (bring-up diagnostic)
+ *
+ * Probes every 7-bit address on I2C_NUM_0 and logs which ones ACK. Run after
+ * the I2C sensors init (the bus driver is installed by the first I2C sensor).
+ * Expected on a good board: 0x10 (VEML7700) and 0x76 (BME280). If only 0x76
+ * answers, VEML7700/U8 is the hardware fault (see test/doc/Bringup_diagnosis.md).
+ * --------------------------------------------------------------------------- */
+static void i2c_bus_scan(void)
+{
+    ESP_LOGI(TAG, "I2C bus scan on SDA=%d/SCL=%d (expect 0x10 VEML7700, 0x76 BME280):",
+             QWIIC_SDA_GPIO, QWIIC_SCL_GPIO);
+    int found = 0;
+    for (uint8_t addr = 0x08; addr <= 0x77; addr++) {
+        i2c_cmd_handle_t cmd = i2c_cmd_link_create();
+        i2c_master_start(cmd);
+        i2c_master_write_byte(cmd, (addr << 1) | I2C_MASTER_WRITE, true);
+        i2c_master_stop(cmd);
+        esp_err_t ret = i2c_master_cmd_begin(I2C_NUM_0, cmd, pdMS_TO_TICKS(20));
+        i2c_cmd_link_delete(cmd);
+        if (ret == ESP_OK) {
+            ESP_LOGI(TAG, "  ACK at 0x%02X", addr);
+            found++;
+        }
+    }
+    ESP_LOGI(TAG, "I2C scan done: %d device(s) responded", found);
 }
 
 /* ---------------------------------------------------------------------------
@@ -293,18 +398,11 @@ void app_main(void)
      * ----------------------------------------------------------------------- */
     ESP_LOGI(TAG, "=== Phase 1: Core System Init ===");
 
-    /* Initialize NVS (required for WiFi and BLE) */
+    /* Initialize NVS (required for WiFi, BLE, and config storage) */
     ret = init_nvs();
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "NVS init failed, halting");
         return;
-    }
-
-    /* Initialize WiFi subsystem (station mode, not connected) */
-    ret = init_wifi();
-    if (ret != ESP_OK) {
-        ESP_LOGW(TAG, "WiFi init failed (non-fatal): %s", esp_err_to_name(ret));
-        /* WiFi failure is non-fatal; continue without it */
     }
 
     /* -----------------------------------------------------------------------
@@ -340,10 +438,85 @@ void app_main(void)
         ESP_LOGI(TAG, "IMU initialized: +/-16g, +/-2000dps, 200Hz");
     }
 
+    /* Initialize BME280 environmental sensor (I2C, addr 0x76) */
+    ret = bme280_init(QWIIC_SDA_GPIO, QWIIC_SCL_GPIO, BME280_I2C_ADDR_0x76);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "BME280 init failed (non-fatal): %s", esp_err_to_name(ret));
+    } else {
+        ESP_LOGI(TAG, "BME280 initialized (temp/humid/pressure)");
+    }
+
+    /* Initialize VEML7700 ambient light sensor (I2C, addr 0x10) */
+    ret = veml7700_init(QWIIC_SDA_GPIO, QWIIC_SCL_GPIO);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "VEML7700 init failed (non-fatal): %s", esp_err_to_name(ret));
+    } else {
+        ESP_LOGI(TAG, "VEML7700 initialized (ambient light)");
+    }
+
+    /* Bring-up diagnostic: scan the I2C bus to confirm which devices ACK
+     * (BME280 installs the bus driver above, so it is up by now). */
+    i2c_bus_scan();
+
+    /* Initialize PDM microphone (I2S, CLK=GPIO38, DATA=GPIO39) */
+    pdm_mic_config_t mic_config = {
+        .clk_gpio = PDM_CLK_GPIO,
+        .data_gpio = PDM_DATA_GPIO,
+        .sample_rate = 16000,
+    };
+    ret = pdm_mic_init(&mic_config);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "PDM mic init failed (non-fatal): %s", esp_err_to_name(ret));
+    } else {
+        ESP_LOGI(TAG, "PDM mic initialized (16kHz)");
+    }
+
     /* -----------------------------------------------------------------------
-     * Phase 3: Mode selection
+     * Phase 3: Network services (WiFi, SPIFFS, mDNS, Web Dashboard)
      * ----------------------------------------------------------------------- */
-    ESP_LOGI(TAG, "=== Phase 3: Mode Selection ===");
+    ESP_LOGI(TAG, "=== Phase 3: Network Services ===");
+
+    /* Brief cyan flash to indicate WiFi connecting */
+    ws2812_flash(0x00, 0xFF, 0xFF, 100, 100, 3);
+
+    ret = init_network_services();
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "Network services init incomplete (non-fatal)");
+    }
+
+    /* WiFi status LED (brief, before mode LEDs take over) */
+    if (wifi_prov_get_state() == WIFI_PROV_STATE_CONNECTED) {
+        ws2812_pulse(0x00, 0xFF, 0x80, 300);   /* Green pulse = connected */
+    } else if (wifi_prov_get_state() == WIFI_PROV_STATE_AP_ACTIVE) {
+        ws2812_pulse(0x80, 0x00, 0xFF, 300);   /* Purple pulse = AP mode */
+    }
+    vTaskDelay(pdMS_TO_TICKS(400));
+
+    /* Start web dashboard server */
+    ret = web_server_init();
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "Web server init failed (non-fatal): %s",
+                 esp_err_to_name(ret));
+    } else {
+        /* Initialize WebSocket publisher on the running server */
+        ret = ws_publisher_init(web_server_get_handle());
+        if (ret != ESP_OK) {
+            ESP_LOGW(TAG, "WebSocket publisher init failed (non-fatal): %s",
+                     esp_err_to_name(ret));
+        }
+
+        /* Start periodic environmental data push to WS clients */
+        ret = start_env_timer();
+        if (ret != ESP_OK) {
+            ESP_LOGW(TAG, "Env timer start failed (non-fatal): %s",
+                     esp_err_to_name(ret));
+        }
+    }
+
+    /* -----------------------------------------------------------------------
+     * Phase 4: Mode selection
+     * ----------------------------------------------------------------------- */
+    ESP_LOGI(TAG, "=== Phase 4: Mode Selection ===");
     ESP_LOGI(TAG, "Hold USER button at boot to select mode:");
     ESP_LOGI(TAG, "  Release immediately -> DEMO mode");
     ESP_LOGI(TAG, "  Hold 3s (red LED)   -> COLLECT mode");
@@ -355,46 +528,23 @@ void app_main(void)
     printf("\n>>> Mode: %s <<<\n\n", app_mode_names[mode]);
 
     /* -----------------------------------------------------------------------
-     * Phase 4: Initialize BLE (for Demo mode)
+     * Phase 5: Initialize mode manager
      * ----------------------------------------------------------------------- */
-    if (mode == APP_MODE_DEMO) {
-        ESP_LOGI(TAG, "=== Phase 4: BLE Init ===");
+    ESP_LOGI(TAG, "=== Phase 5: Mode Manager Init ===");
 
-        ret = ble_gesture_init();
-        if (ret != ESP_OK) {
-            ESP_LOGW(TAG, "BLE init failed (non-fatal): %s", esp_err_to_name(ret));
-            printf("WARNING: BLE HID not available.\n");
-        } else {
-            ESP_LOGI(TAG, "BLE HID keyboard ready (device: 'SenseCore')");
-        }
+    ret = mode_manager_init();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Mode manager init failed: %s", esp_err_to_name(ret));
     }
 
     /* -----------------------------------------------------------------------
-     * Phase 5: Start selected mode
+     * Phase 6: Start selected mode (BLE handled by mode_manager)
      * ----------------------------------------------------------------------- */
-    ESP_LOGI(TAG, "=== Phase 5: Starting %s Mode ===", app_mode_names[mode]);
+    ESP_LOGI(TAG, "=== Phase 6: Starting %s Mode ===", app_mode_names[mode]);
 
-    switch (mode) {
-    case APP_MODE_DEMO:
-        ret = mode_demo_start();
-        if (ret != ESP_OK) {
-            ESP_LOGE(TAG, "Demo mode start failed: %s", esp_err_to_name(ret));
-        }
-        break;
-
-    case APP_MODE_COLLECT:
-        ret = mode_collect_start();
-        if (ret != ESP_OK) {
-            ESP_LOGE(TAG, "Collect mode start failed: %s", esp_err_to_name(ret));
-        }
-        break;
-
-    case APP_MODE_STREAM:
-        ret = mode_stream_start();
-        if (ret != ESP_OK) {
-            ESP_LOGE(TAG, "Stream mode start failed: %s", esp_err_to_name(ret));
-        }
-        break;
+    ret = mode_manager_switch(mode);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Mode start failed: %s", esp_err_to_name(ret));
     }
 
     ESP_LOGI(TAG, "=== Initialization Complete ===");

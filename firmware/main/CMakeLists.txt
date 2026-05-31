@@ -6,18 +6,29 @@ idf_component_register(
         "main.c"
         "drivers/icm42688.c"
         "drivers/ws2812.c"
+        "drivers/bme280.c"
+        "drivers/veml7700.c"
+        "drivers/pdm_mic.c"
         "edge_impulse/ei_inference.c"
         "edge_impulse/ei_data_forwarder.c"
         "app/mode_demo.c"
         "app/mode_collect.c"
         "app/mode_stream.c"
+        "app/config_manager.c"
+        "app/mode_manager.c"
         "ble/ble_gesture.c"
+        "net/spiffs_init.c"
+        "net/wifi_prov.c"
+        "net/mdns_service.c"
+        "net/web_server.c"
+        "net/ws_publisher.c"
     INCLUDE_DIRS
         "."
         "drivers"
         "edge_impulse"
         "app"
         "ble"
+        "net"
     REQUIRES
         driver
         esp_adc
@@ -31,4 +42,8 @@ idf_component_register(
         esp_timer
         esp_system
         esp_rom
+        esp_http_server
+        mdns
+        spiffs
+        json
 )

@@ -2,7 +2,13 @@
 
 ## Overview
 
-SenseCore integrates with [Edge Impulse](https://edgeimpulse.com/) to provide on-device machine learning inference for gesture recognition, anomaly detection, and other sensor-driven classification tasks. Edge Impulse handles the full ML pipeline -- data collection, signal processing, model training, and deployment -- and exports optimized C++ libraries that run directly on the ESP32-S3.
+SenseCore integrates with [Edge Impulse](https://edgeimpulse.com/) to provide on-device machine learning inference for gesture recognition, keyword detection, environmental anomaly detection, sound classification, and other multi-sensor classification tasks. Edge Impulse handles the full ML pipeline -- data collection, signal processing, model training, and deployment -- and exports optimized C++ libraries that run directly on the ESP32-S3.
+
+SenseCore v1.0 includes 4 sensor types that can feed Edge Impulse models:
+- **ICM-42688-P IMU** — motion/gesture/vibration (6-axis accel + gyro)
+- **MSM261DGT003 PDM mic** — audio/keyword/sound classification
+- **BME280** — environmental anomaly detection (temp/humid/pressure)
+- **VEML7700** — ambient light pattern detection
 
 This directory contains the Edge Impulse SDK adapter code and serves as the destination for exported model libraries.
 
@@ -90,7 +96,8 @@ lib_extra_dirs = edge_impulse
 |-----------------------|-------------|-------------------------------------------------|
 | Classification (NN)   | Supported   | Dense and 1D-CNN architectures                  |
 | Anomaly Detection     | Supported   | K-means and GMM-based                           |
-| Object Detection      | Not tested  | Requires camera input, not applicable to IMU    |
+| Audio Classification  | Supported   | Keyword detection, sound events via PDM mic     |
+| Object Detection      | Not tested  | Requires camera input, not applicable to SenseCore |
 | Regression            | Supported   | Continuous value output from sensor data        |
 | Transfer Learning     | Limited     | High memory usage, may exceed ESP32-S3 limits   |
 
@@ -128,7 +135,7 @@ After placing the exported Edge Impulse library in this directory:
 
 // Fill a signal buffer with raw sensor data
 float features[EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE];
-// ... populate features from IMU ...
+// ... populate features from IMU, mic, BME280, or VEML7700 ...
 
 signal_t signal;
 numpy::signal_from_buffer(features, EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE, &signal);

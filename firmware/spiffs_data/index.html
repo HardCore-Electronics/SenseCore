@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SenseCore</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- Top Navigation -->
+  <nav id="nav">
+    <div class="nav-left">
+      <strong>SenseCore</strong>
+    </div>
+    <div class="nav-center">
+      <span id="mode-pill" class="pill">--</span>
+    </div>
+    <div class="nav-right">
+      <span id="wifi-icon">&#9679;</span>
+      <span id="wifi-ip">--</span>
+      <button id="btn-settings" class="icon-btn" title="Settings">&#9881;</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- WiFi Setup Banner (shown in AP mode) -->
+    <section id="wifi-setup" class="card hidden">
+      <h2>WiFi Setup</h2>
+      <p>Connect to your network to enable remote monitoring.</p>
+      <form id="wifi-form">
+        <input type="text" id="wifi-ssid" placeholder="WiFi SSID" required>
+        <input type="password" id="wifi-pass" placeholder="Password">
+        <button type="submit">Connect</button>
+      </form>
+      <p id="wifi-status-msg" class="msg"></p>
+    </section>
+
+    <!-- Live Sensor Cards -->
+    <section class="card-grid">
+      <div class="card metric" id="card-rms">
+        <div class="metric-label">Vibration RMS</div>
+        <div class="metric-value" id="val-rms">--</div>
+        <div class="metric-unit">g</div>
+      </div>
+      <div class="card metric">
+        <div class="metric-label">Temperature</div>
+        <div class="metric-value" id="val-temp">--</div>
+        <div class="metric-unit">&deg;C</div>
+      </div>
+      <div class="card metric">
+        <div class="metric-label">Humidity</div>
+        <div class="metric-value" id="val-hum">--</div>
+        <div class="metric-unit">%</div>
+      </div>
+      <div class="card metric">
+        <div class="metric-label">Light</div>
+        <div class="metric-value" id="val-lux">--</div>
+        <div class="metric-unit">lux</div>
+      </div>
+      <div class="card metric" id="card-anomaly">
+        <div class="metric-label">Anomaly Score</div>
+        <div class="metric-value" id="val-anomaly">--</div>
+        <div class="metric-bar"><div id="anomaly-bar" class="bar-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- Mode Control -->
+    <section class="card">
+      <h2>Mode</h2>
+      <div class="mode-buttons">
+        <button class="mode-btn" data-mode="DEMO">Demo</button>
+        <button class="mode-btn" data-mode="COLLECT">Collect</button>
+        <button class="mode-btn" data-mode="STREAM">Stream</button>
+        <button class="mode-btn idle" data-mode="IDLE">Stop</button>
+      </div>
+      <p id="mode-status-msg" class="msg"></p>
+    </section>
+
+    <!-- IMU Waveform -->
+    <section class="card">
+      <h2>IMU Waveform <small id="imu-rate"></small></h2>
+      <canvas id="imu-chart" width="800" height="200"></canvas>
+    </section>
+
+    <!-- Inference (DEMO mode) -->
+    <section class="card" id="section-inference">
+      <h2>Inference</h2>
+      <div class="gesture-bars">
+        <div class="gesture-row"><span>Idle</span><div class="gbar"><div id="gbar-0" class="gbar-fill"></div></div><span id="gscore-0">0%</span></div>
+        <div class="gesture-row"><span>Wave</span><div class="gbar"><div id="gbar-1" class="gbar-fill wave"></div></div><span id="gscore-1">0%</span></div>
+        <div class="gesture-row"><span>Circle</span><div class="gbar"><div id="gbar-2" class="gbar-fill circle"></div></div><span id="gscore-2">0%</span></div>
+        <div class="gesture-row"><span>Punch</span><div class="gbar"><div id="gbar-3" class="gbar-fill punch"></div></div><span id="gscore-3">0%</span></div>
+      </div>
+      <div id="gesture-name" class="gesture-detected">--</div>
+    </section>
+
+    <!-- System Info -->
+    <section class="card" id="section-system">
+      <h2>System</h2>
+      <div class="info-grid">
+        <span>Uptime</span><span id="val-uptime">--</span>
+        <span>Heap Free</span><span id="val-heap">--</span>
+        <span>PSRAM Free</span><span id="val-psram">--</span>
+        <span>IMU</span><span id="val-imu-status">--</span>
+        <span>Firmware</span><span id="val-fw">--</span>
+      </div>
+    </section>
+
+    <!-- Settings Overlay -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="overlay-content">
+        <div class="overlay-header">
+          <h2>Settings</h2>
+          <button id="btn-close-settings" class="icon-btn">&times;</button>
+        </div>
+
+        <h3>MQTT</h3>
+        <form id="mqtt-form">
+          <input type="text" id="mqtt-broker" placeholder="Broker address">
+          <input type="number" id="mqtt-port" placeholder="Port" value="1883">
+          <input type="text" id="mqtt-topic" placeholder="Topic">
+          <label><input type="checkbox" id="mqtt-enabled"> Enabled</label>
+          <button type="submit">Save MQTT</button>
+        </form>
+
+        <h3>Sensor</h3>
+        <form id="sensor-form">
+          <label>ODR (Hz): <select id="sensor-odr">
+            <option>25</option><option>50</option><option>100</option>
+            <option selected>200</option><option>500</option><option>1000</option>
+          </select></label>
+          <label>Anomaly Threshold: <input type="range" id="sensor-anomaly" min="0" max="1" step="0.05" value="0.5">
+            <span id="sensor-anomaly-val">0.5</span></label>
+          <label>Confidence Threshold: <input type="range" id="sensor-conf" min="0" max="1" step="0.05" value="0.7">
+            <span id="sensor-conf-val">0.7</span></label>
+          <button type="submit">Save Sensor</button>
+        </form>
+
+        <h3>System</h3>
+        <button id="btn-factory-reset" class="danger">Factory Reset</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

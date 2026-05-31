@@ -30,8 +30,14 @@ CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
 
-# --- USB Configuration (USB-OTG for CDC/JTAG) ---
-CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# --- Console routing ---
+# SenseCore V1 wires the USB-C connector to the CP2102N USB-UART bridge, which
+# lands on UART0 (GPIO43/44). The ESP32-S3 native USB-Serial-JTAG (GPIO19/20)
+# is NOT connected on this board. Console MUST be UART0, or all printf/ESP_LOG
+# output goes to the unconnected USB-JTAG and the CP2102 COM port stays silent
+# after boot. See test/doc/Bringup_diagnosis.md, Finding 2.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+# CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y   # WRONG for this board - see note above
 
 # --- WiFi Configuration ---
 CONFIG_ESP_WIFI_ENABLED=y
@@ -65,6 +71,20 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
 
 # --- SPI RAM allocation for large buffers ---
 CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
+
+# --- HTTP Server (Web Dashboard) ---
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+CONFIG_HTTPD_WS_SUPPORT=y
+
+# --- mDNS ---
+CONFIG_MDNS_MAX_SERVICES=4
+
+# --- SPIFFS ---
+CONFIG_SPIFFS_MAX_PARTITIONS=1
+
+# --- Main task stack (deeper init with web server) ---
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 
 # --- Optimization ---
 CONFIG_COMPILER_OPTIMIZATION_PERF=y

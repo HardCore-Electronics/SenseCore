@@ -4,12 +4,16 @@
  *
  * Defines the operating modes and provides function declarations for
  * each mode's entry point. Shared between main.c and the mode modules.
+ *
+ * SenseCore v1.0 sensors: ICM-42688-P IMU, MSM261DGT003 PDM mic,
+ * BME280 (temp/humid/pressure), VEML7700 (ambient light).
  */
 
 #ifndef APP_MODES_H
 #define APP_MODES_H
 
 #include "esp_err.h"
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,53 +23,36 @@ extern "C" {
  * Operating modes
  * --------------------------------------------------------------------------- */
 typedef enum {
-    APP_MODE_DEMO,      /** Out-of-box demo: inference + LED feedback */
-    APP_MODE_COLLECT,   /** Data collection for Edge Impulse Studio */
-    APP_MODE_STREAM,    /** Raw data streaming for debugging/plotting */
+    APP_MODE_IDLE    = -1,  /** No sensor mode active (web dashboard only) */
+    APP_MODE_DEMO    = 0,   /** Out-of-box demo: inference + LED feedback */
+    APP_MODE_COLLECT = 1,   /** Data collection for Edge Impulse Studio */
+    APP_MODE_STREAM  = 2,   /** Raw data streaming for debugging/plotting */
 } app_mode_t;
 
 /** Human-readable mode names */
 extern const char *app_mode_names[];
 
 /* ---------------------------------------------------------------------------
- * Mode entry points
+ * Mode lifecycle
  *
- * Each mode function creates its own FreeRTOS tasks and runs until
- * the system is reset or mode is changed.
+ * Each mode creates FreeRTOS tasks on start() and cleans up on stop().
+ * Modes can be switched at runtime via mode_manager.
  * --------------------------------------------------------------------------- */
 
-/**
- * @brief Start demo mode
- *
- * Continuously reads IMU data, runs gesture inference, maps gestures
- * to LED colors, and outputs confidence scores to serial.
- * LED breathes blue when idle/ready.
- *
- * @return ESP_OK on success
- */
+/* --- Demo mode --- */
 esp_err_t mode_demo_start(void);
+esp_err_t mode_demo_stop(void);
+bool mode_demo_is_running(void);
 
-/**
- * @brief Start data collection mode
- *
- * User button press toggles recording on/off. While recording,
- * streams data in EI Data Forwarder format and shows red LED.
- * Green LED when stopped.
- *
- * @return ESP_OK on success
- */
+/* --- Collect mode --- */
 esp_err_t mode_collect_start(void);
+esp_err_t mode_collect_stop(void);
+bool mode_collect_is_running(void);
 
-/**
- * @brief Start raw streaming mode
- *
- * Streams raw IMU data continuously over USB serial for debugging
- * and serial plotter visualization. Supports ODR changes via serial
- * commands.
- *
- * @return ESP_OK on success
- */
+/* --- Stream mode --- */
 esp_err_t mode_stream_start(void);
+esp_err_t mode_stream_stop(void);
+bool mode_stream_is_running(void);
 
 #ifdef __cplusplus
 }

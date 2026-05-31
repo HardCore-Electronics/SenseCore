@@ -27,6 +27,7 @@
 #include "app_modes.h"
 #include "drivers/icm42688.h"
 #include "drivers/ws2812.h"
+#include "net/ws_publisher.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -46,6 +47,9 @@ static const char *TAG = "MODE_STREAM";
 static volatile bool s_streaming = true;
 static volatile uint32_t s_frequency_hz = STREAM_DEFAULT_FREQ_HZ;
 static volatile uint32_t s_sample_count = 0;
+static TaskHandle_t s_stream_task = NULL;
+static TaskHandle_t s_cmd_task = NULL;
+static volatile bool s_stream_should_stop = false;
 
 /* ---------------------------------------------------------------------------
  * Command processing
@@ -101,8 +105,7 @@ static void process_command(const char *cmd)
         printf("  ODR: %lu Hz\n", (unsigned long)s_frequency_hz);
         printf("  Samples: %lu\n", (unsigned long)s_sample_count);
         printf("  IMU connected: %s\n", icm42688_is_connected() ? "yes" : "no");
-        printf("  Accel range: +/-%dg\n",
-               16 >> (int)s_frequency_hz);  /* Simplified; actual range display */
+        printf("  Accel range: +/-16g\n");  /* Default config is 16g */
         printf("===============================\n\n");
 
     } else if (strcmp(cmd, "selftest") == 0) {
@@ -144,7 +147,7 @@ static void command_task(void *arg)
     char cmd_buf[CMD_BUFFER_SIZE];
     int cmd_pos = 0;
 
-    while (1) {
+    while (!s_stream_should_stop) {
         int c = getchar();
         if (c == EOF || c < 0) {
             vTaskDelay(pdMS_TO_TICKS(50));
@@ -161,6 +164,10 @@ static void command_task(void *arg)
             cmd_buf[cmd_pos++] = (char)c;
         }
     }
+
+    ESP_LOGI(TAG, "Command task exiting");
+    s_cmd_task = NULL;
+    vTaskDelete(NULL);
 }
 
 /* ---------------------------------------------------------------------------
@@ -178,7 +185,7 @@ static void stream_task(void *arg)
     int64_t next_sample_time = esp_timer_get_time();
     char line_buf[128];
 
-    while (1) {
+    while (!s_stream_should_stop) {
         if (!s_streaming) {
             vTaskDelay(pdMS_TO_TICKS(100));
             next_sample_time = esp_timer_get_time();
@@ -205,6 +212,9 @@ static void stream_task(void *arg)
             continue;
         }
 
+        /* Push to WebSocket clients (decimated internally) */
+        ws_publisher_push_imu(&data);
+
         /* Output tab-separated format for serial plotters */
         int len = snprintf(line_buf, sizeof(line_buf),
                            "%.4f\t%.4f\t%.4f\t%.2f\t%.2f\t%.2f\n",
@@ -218,6 +228,12 @@ static void stream_task(void *arg)
 
         s_sample_count++;
     }
+
+    /* Cleanup on exit */
+    ESP_LOGI(TAG, "Stream task exiting");
+    ws2812_off();
+    s_stream_task = NULL;
+    vTaskDelete(NULL);
 }
 
 /* ---------------------------------------------------------------------------
@@ -226,7 +242,15 @@ static void stream_task(void *arg)
 
 esp_err_t mode_stream_start(void)
 {
+    if (s_stream_task != NULL) {
+        ESP_LOGW(TAG, "Stream mode already running");
+        return ESP_OK;
+    }
+
     ESP_LOGI(TAG, "Starting raw streaming mode");
+    s_stream_should_stop = false;
+    s_streaming = true;
+    s_sample_count = 0;
 
     printf("\n=== SenseCore Raw Stream Mode ===\n");
     printf("Streaming 6-axis IMU data at %lu Hz\n", (unsigned long)s_frequency_hz);
@@ -236,18 +260,51 @@ esp_err_t mode_stream_start(void)
     ws2812_set_color(0x00, 0xFF, 0x40);
 
     /* Create streaming task (high priority for timing) */
-    BaseType_t xret = xTaskCreate(stream_task, "stream", 4096, NULL, 6, NULL);
+    BaseType_t xret = xTaskCreate(stream_task, "stream", 4096, NULL, 6,
+                                   &s_stream_task);
     if (xret != pdPASS) {
         ESP_LOGE(TAG, "Failed to create stream task");
         return ESP_ERR_NO_MEM;
     }
 
     /* Create command reader task (lower priority) */
-    xret = xTaskCreate(command_task, "stream_cmd", 3072, NULL, 3, NULL);
+    xret = xTaskCreate(command_task, "stream_cmd", 3072, NULL, 3, &s_cmd_task);
     if (xret != pdPASS) {
         ESP_LOGW(TAG, "Failed to create command task (non-fatal)");
-        /* Non-fatal: streaming still works without command input */
     }
 
     return ESP_OK;
+}
+
+esp_err_t mode_stream_stop(void)
+{
+    if (s_stream_task == NULL && s_cmd_task == NULL) return ESP_OK;
+
+    ESP_LOGI(TAG, "Stopping stream mode");
+    s_stream_should_stop = true;
+
+    /* Wait up to 2s for both tasks to self-delete */
+    for (int i = 0; i < 40 && (s_stream_task != NULL || s_cmd_task != NULL); i++) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+
+    if (s_stream_task != NULL) {
+        ESP_LOGW(TAG, "Stream task did not exit cleanly, forcing delete");
+        vTaskDelete(s_stream_task);
+        s_stream_task = NULL;
+    }
+    if (s_cmd_task != NULL) {
+        ESP_LOGW(TAG, "Command task did not exit cleanly, forcing delete");
+        vTaskDelete(s_cmd_task);
+        s_cmd_task = NULL;
+    }
+
+    s_stream_should_stop = false;
+    ws2812_off();
+    return ESP_OK;
+}
+
+bool mode_stream_is_running(void)
+{
+    return s_stream_task != NULL;
 }

@@ -22,6 +22,7 @@
 #include "drivers/icm42688.h"
 #include "drivers/ws2812.h"
 #include "edge_impulse/ei_inference.h"
+#include "net/ws_publisher.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -42,6 +43,12 @@ static const char *TAG = "MODE_DEMO";
 #define DEMO_GESTURE_HOLD_MS        1000
 
 /* ---------------------------------------------------------------------------
+ * Module state for lifecycle management
+ * --------------------------------------------------------------------------- */
+static TaskHandle_t s_demo_task = NULL;
+static volatile bool s_demo_should_stop = false;
+
+/* ---------------------------------------------------------------------------
  * Demo task
  * --------------------------------------------------------------------------- */
 
@@ -57,7 +64,7 @@ static void demo_task(void *arg)
     gesture_class_t current_gesture = GESTURE_IDLE;
     int64_t next_sample_time = esp_timer_get_time();
 
-    while (1) {
+    while (!s_demo_should_stop) {
         /* Precise timing for consistent sample rate */
         int64_t now = esp_timer_get_time();
         int64_t wait_us = next_sample_time - now;
@@ -91,6 +98,10 @@ static void demo_task(void *arg)
                 ESP_LOGW(TAG, "Inference failed");
                 continue;
             }
+
+            /* Push to WebSocket clients */
+            ws_publisher_push_inference(&result);
+            ws_publisher_push_imu(&imu_data);
 
             /* Print confidence scores */
             printf("[DEMO] ");
@@ -136,6 +147,13 @@ static void demo_task(void *arg)
             }
         }
     }
+
+    /* Cleanup on exit */
+    ESP_LOGI(TAG, "Demo mode task exiting");
+    ws2812_stop_effect();
+    ws2812_off();
+    s_demo_task = NULL;
+    vTaskDelete(NULL);
 }
 
 /* ---------------------------------------------------------------------------
@@ -144,7 +162,13 @@ static void demo_task(void *arg)
 
 esp_err_t mode_demo_start(void)
 {
+    if (s_demo_task != NULL) {
+        ESP_LOGW(TAG, "Demo mode already running");
+        return ESP_OK;
+    }
+
     ESP_LOGI(TAG, "Starting demo mode");
+    s_demo_should_stop = false;
 
     /* Initialize inference engine */
     esp_err_t ret = ei_inference_init();
@@ -154,11 +178,39 @@ esp_err_t mode_demo_start(void)
     }
 
     /* Create demo task */
-    BaseType_t xret = xTaskCreate(demo_task, "demo", 8192, NULL, 5, NULL);
+    BaseType_t xret = xTaskCreate(demo_task, "demo", 8192, NULL, 5, &s_demo_task);
     if (xret != pdPASS) {
         ESP_LOGE(TAG, "Failed to create demo task");
         return ESP_ERR_NO_MEM;
     }
 
     return ESP_OK;
+}
+
+esp_err_t mode_demo_stop(void)
+{
+    if (s_demo_task == NULL) return ESP_OK;
+
+    ESP_LOGI(TAG, "Stopping demo mode");
+    s_demo_should_stop = true;
+
+    /* Wait up to 2s for task to self-delete */
+    for (int i = 0; i < 40 && s_demo_task != NULL; i++) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    if (s_demo_task != NULL) {
+        ESP_LOGW(TAG, "Demo task did not exit cleanly, forcing delete");
+        vTaskDelete(s_demo_task);
+        s_demo_task = NULL;
+    }
+
+    s_demo_should_stop = false;
+    ws2812_stop_effect();
+    ws2812_off();
+    return ESP_OK;
+}
+
+bool mode_demo_is_running(void)
+{
+    return s_demo_task != NULL;
 }

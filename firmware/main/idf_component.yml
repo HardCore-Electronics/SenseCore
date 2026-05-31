@@ -1,0 +1,11 @@
+## Managed-component dependencies for the SenseCore main component.
+## Added 2026-05-31 during bring-up: main/CMakeLists.txt REQUIRES led_strip and
+## mdns, which are registry-managed components in ESP-IDF v5.x and were not
+## declared anywhere, so the project could not build as shipped. Loose version
+## constraints let the component manager pick whatever matches the IDF version
+## PlatformIO/idf.py provides.
+dependencies:
+  ## ws2812.c uses the led_strip v2.x API (led_strip_config_t.led_pixel_format,
+  ## LED_PIXEL_FORMAT_GRB). v3.x renamed those fields, so pin to the 2.5.x line.
+  espressif/led_strip: "^2.5.0"
+  espressif/mdns: "*"

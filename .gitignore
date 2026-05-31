@@ -1,0 +1,34 @@
+# ============================================
+# SenseCore .gitignore
+# Public repo: only customer-facing docs + open-source hardware/firmware
+# ============================================
+
+# --- Private docs (owner only) ---
+# Exclude everything in docs/ except "customer docs/"
+docs/*
+!docs/customer docs/
+
+# --- Business plans & internal analysis ---
+# (these live in /BP at project root, outside SenseCore/)
+
+# --- EDA project backups ---
+hardware/EasyEDA_file/*_backup/
+
+# --- Build artifacts ---
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+# PlatformIO build output + downloaded/generated files (reproducible from source)
+firmware/.pio/
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/sdkconfig.sensecore
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

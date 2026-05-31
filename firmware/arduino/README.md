@@ -1,6 +1,7 @@
 # SenseCore — Arduino Examples
 
-Arduino example sketches for the **SenseCore** board (ESP32-S3 + ICM-42688-P IMU).
+Arduino example sketches for the **SenseCore** board (ESP32-S3 multi-sensor AI dev kit:
+ICM-42688-P IMU, MSM261DGT003 PDM mic, BME280 environmental sensor, VEML7700 light sensor).
 
 ---
 
@@ -37,8 +38,10 @@ the **esp32 by Espressif Systems** package (v2.x or v3.x).
 Install via **Sketch → Include Library → Manage Libraries**:
 
 - **Adafruit NeoPixel** — for the WS2812B LED on GPIO 48
+- **Adafruit BME280 Library** — for the on-board BME280 sensor (I2C, addr 0x76)
+- **DFRobot_VEML7700** or **Adafruit VEML7700** — for the on-board light sensor (I2C, addr 0x10)
 
-The ESP32 BLE libraries (`BLEDevice`, `BLEHIDDevice`, etc.) are included with
+The ESP32 BLE and I2S libraries (`BLEDevice`, `BLEHIDDevice`, `I2S`, etc.) are included with
 the arduino-esp32 core and do not need separate installation.
 
 ---
@@ -53,10 +56,19 @@ the arduino-esp32 core and do not need separate installation.
 | IMU SPI CS     | 6    |                              |
 | IMU INT1       | 13   | Interrupt (not used in demos)|
 | IMU INT2       | 12   | Interrupt (not used in demos)|
+| PDM Mic CLK    | 38   | MSM261DGT003 clock               |
+| PDM Mic DATA   | 39   | MSM261DGT003 data (left ch)      |
 | WS2812B LED    | 48   | Single NeoPixel              |
 | User button    | 5    | Active low, internal pull-up |
-| Qwiic I2C SDA  | 3    |                              |
-| Qwiic I2C SCL  | 4    |                              |
+| I2C SDA        | 3    | Shared: BME280 + VEML7700 + Qwiic |
+| I2C SCL        | 4    | Shared: BME280 + VEML7700 + Qwiic |
+
+**On-board I2C devices:**
+
+| Device | Address | Function |
+|--------|---------|----------|
+| BME280 | 0x76 | Temperature, humidity, pressure |
+| VEML7700 | 0x10 | Ambient light (lux) |
 
 ---
 
@@ -119,10 +131,28 @@ as **"SenseCore Gesture"**.
 
 ---
 
+### 5. `env_monitor` — Environmental Monitoring (TODO)
+
+Reads BME280 (temperature, humidity, pressure) and VEML7700 (ambient light) over I2C
+and prints to Serial at 1 Hz. Useful for environmental data logging and anomaly detection.
+
+### 6. `audio_capture` — PDM Microphone Capture (TODO)
+
+Captures audio from the on-board PDM microphone at 16 kHz and streams raw PCM
+samples over Serial. Can be used with Edge Impulse for keyword detection or
+sound classification.
+
+### 7. `multi_sensor` — Multi-Sensor Data Forwarder (TODO)
+
+Streams all sensor data (IMU + env + light + audio features) over Serial in
+Edge Impulse data forwarder format. Enables multi-modal TinyML model training.
+
+---
+
 ## Edge Impulse Integration
 
-The `data_forwarder` example is the starting point for building ML-based
-gesture and motion recognition:
+The `data_forwarder` and `multi_sensor` examples are starting points for building
+ML-based gesture recognition, keyword detection, and environmental anomaly detection:
 
 1. Collect training data with the data forwarder.
 2. Train a model in the [Edge Impulse Studio](https://studio.edgeimpulse.com).

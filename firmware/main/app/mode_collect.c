@@ -49,6 +49,8 @@ static const char *TAG = "MODE_COLLECT";
 static volatile bool s_recording = false;
 static volatile int64_t s_last_button_time = 0;
 static QueueHandle_t s_button_queue = NULL;
+static TaskHandle_t s_collect_task = NULL;
+static volatile bool s_collect_should_stop = false;
 
 /* ---------------------------------------------------------------------------
  * Button interrupt handler
@@ -118,8 +120,8 @@ static void collect_task(void *arg)
     uint32_t total_recordings = 0;
     uint32_t button_event;
 
-    while (1) {
-        /* Wait for button press event */
+    while (!s_collect_should_stop) {
+        /* Wait for button press event (100ms timeout to check stop flag) */
         if (xQueueReceive(s_button_queue, &button_event, pdMS_TO_TICKS(100))) {
             if (!s_recording) {
                 /* Start recording */
@@ -182,6 +184,16 @@ static void collect_task(void *arg)
             }
         }
     }
+
+    /* Cleanup on exit */
+    ESP_LOGI(TAG, "Collect mode task exiting");
+    if (s_recording) {
+        ei_data_forwarder_stop();
+        s_recording = false;
+    }
+    ws2812_off();
+    s_collect_task = NULL;
+    vTaskDelete(NULL);
 }
 
 /* ---------------------------------------------------------------------------
@@ -190,7 +202,14 @@ static void collect_task(void *arg)
 
 esp_err_t mode_collect_start(void)
 {
+    if (s_collect_task != NULL) {
+        ESP_LOGW(TAG, "Collect mode already running");
+        return ESP_OK;
+    }
+
     ESP_LOGI(TAG, "Starting data collection mode");
+    s_collect_should_stop = false;
+    s_recording = false;
 
     /* Create button event queue */
     s_button_queue = xQueueCreate(8, sizeof(uint32_t));
@@ -214,11 +233,52 @@ esp_err_t mode_collect_start(void)
     }
 
     /* Create collection task */
-    BaseType_t xret = xTaskCreate(collect_task, "collect", 4096, NULL, 5, NULL);
+    BaseType_t xret = xTaskCreate(collect_task, "collect", 4096, NULL, 5,
+                                   &s_collect_task);
     if (xret != pdPASS) {
         ESP_LOGE(TAG, "Failed to create collect task");
         return ESP_ERR_NO_MEM;
     }
 
     return ESP_OK;
+}
+
+esp_err_t mode_collect_stop(void)
+{
+    if (s_collect_task == NULL) return ESP_OK;
+
+    ESP_LOGI(TAG, "Stopping collect mode");
+    s_collect_should_stop = true;
+
+    /* Wait up to 2s for task to self-delete */
+    for (int i = 0; i < 40 && s_collect_task != NULL; i++) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    if (s_collect_task != NULL) {
+        ESP_LOGW(TAG, "Collect task did not exit cleanly, forcing delete");
+        if (s_recording) {
+            ei_data_forwarder_stop();
+            s_recording = false;
+        }
+        vTaskDelete(s_collect_task);
+        s_collect_task = NULL;
+    }
+
+    /* Clean up button ISR to avoid conflicts with other modes */
+    gpio_isr_handler_remove(COLLECT_BUTTON_GPIO);
+
+    /* Clean up queue */
+    if (s_button_queue != NULL) {
+        vQueueDelete(s_button_queue);
+        s_button_queue = NULL;
+    }
+
+    s_collect_should_stop = false;
+    ws2812_off();
+    return ESP_OK;
+}
+
+bool mode_collect_is_running(void)
+{
+    return s_collect_task != NULL;
 }
